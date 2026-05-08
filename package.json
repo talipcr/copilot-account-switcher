@@ -1,6 +1,6 @@
 {
-  "name": "copilot-account-switcher",
-  "displayName": "Copilot Account Switcher",
+  "name": "vscode-copilot-account-switcher",
+  "displayName": "GitHub Copilot Account Manager",
   "description": "Quickly switch GitHub accounts for GitHub Copilot without leaving the editor",
   "version": "0.1.0",
   "publisher": "talscr",
@@ -111,6 +111,7 @@
     "test": "node ./out/test/runTest.js"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/glob": "^8.1.0",
     "@types/mocha": "^10.0.6",
     "@types/node": "^20.0.0",
