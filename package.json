@@ -1,0 +1,106 @@
+{
+  "name": "copilot-account-switcher",
+  "displayName": "Copilot Account Switcher",
+  "description": "Quickly switch GitHub accounts for GitHub Copilot without leaving the editor",
+  "version": "0.1.0",
+  "publisher": "your-publisher-id",
+  "license": "MIT",
+  "icon": "resources/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "copilotSwitcher.switchAccount",
+        "title": "Copilot: Switch GitHub Account",
+        "icon": "$(account)"
+      },
+      {
+        "command": "copilotSwitcher.addAccount",
+        "title": "Copilot: Add GitHub Account"
+      },
+      {
+        "command": "copilotSwitcher.showCurrentAccount",
+        "title": "Copilot: Show Active Account"
+      },
+      {
+        "command": "copilotSwitcher.refreshAccounts",
+        "title": "Copilot: Refresh Account List"
+      },
+      {
+        "command": "copilotSwitcher.manageAccountPreferences",
+        "title": "Copilot: Manage Account Preferences"
+      },
+      {
+        "command": "copilotSwitcher.showAccountsPanel",
+        "title": "Copilot: Show Accounts Panel"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "copilotSwitcher.switchAccount"
+        },
+        {
+          "command": "copilotSwitcher.addAccount"
+        },
+        {
+          "command": "copilotSwitcher.showCurrentAccount"
+        },
+        {
+          "command": "copilotSwitcher.refreshAccounts"
+        },
+        {
+          "command": "copilotSwitcher.manageAccountPreferences"
+        },
+        {
+          "command": "copilotSwitcher.showAccountsPanel"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Copilot Account Switcher",
+      "properties": {
+        "copilotSwitcher.autoSwitchPerWorkspace": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically switch to the preferred Copilot account saved for this workspace when the workspace is opened."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "compile": "tsc --noEmit",
+    "compile:test": "tsc -p ./tsconfig.test.json",
+    "watch": "tsc --noEmit --watch",
+    "build": "node esbuild.js --production",
+    "build:dev": "node esbuild.js",
+    "build:watch": "node esbuild.js --watch",
+    "lint": "eslint src --ext ts",
+    "pretest": "npm run compile:test",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/glob": "^8.1.0",
+    "@types/mocha": "^10.0.6",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@vscode/test-electron": "^2.3.0",
+    "esbuild": "^0.20.0",
+    "eslint": "^8.0.0",
+    "glob": "^10.3.10",
+    "mocha": "^10.3.0",
+    "typescript": "^5.3.0"
+  }
+}
