@@ -2,9 +2,12 @@
 .vscode-test/**
 src/**
 .gitignore
+.gitattributes
 .eslintrc.json
 tsconfig.json
+tsconfig.test.json
 esbuild.js
+generate-icon.js
 out/**
 node_modules/**
 **/*.map

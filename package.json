@@ -3,9 +3,29 @@
   "displayName": "Copilot Account Switcher",
   "description": "Quickly switch GitHub accounts for GitHub Copilot without leaving the editor",
   "version": "0.1.0",
-  "publisher": "your-publisher-id",
+  "publisher": "talscr",
   "license": "MIT",
   "icon": "resources/icon.png",
+  "homepage": "https://github.com/talscr/copilot-account-switcher#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/talscr/copilot-account-switcher.git"
+  },
+  "bugs": {
+    "url": "https://github.com/talscr/copilot-account-switcher/issues"
+  },
+  "keywords": [
+    "github",
+    "copilot",
+    "switch",
+    "account",
+    "multi-account",
+    "authentication"
+  ],
+  "galleryBanner": {
+    "color": "#1e1e2e",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -79,6 +99,7 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run build",
+    "generate-icon": "node generate-icon.js",
     "compile": "tsc --noEmit",
     "compile:test": "tsc -p ./tsconfig.test.json",
     "watch": "tsc --noEmit --watch",

@@ -1,33 +1,58 @@
 # Copilot Account Switcher
 
-Switch between GitHub accounts for GitHub Copilot directly from VS Code — no browser, no settings JSON required.
+> Switch between GitHub accounts for GitHub Copilot directly from VS Code — no browser, no settings JSON.
+
+[![Version](https://img.shields.io/visual-studio-marketplace/v/talscr.copilot-account-switcher)](https://marketplace.visualstudio.com/items?itemName=talscr.copilot-account-switcher)
+[![Installs](https://img.shields.io/visual-studio-marketplace/i/talscr.copilot-account-switcher)](https://marketplace.visualstudio.com/items?itemName=talscr.copilot-account-switcher)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+---
 
 ## Features
 
-- **Status bar indicator** — shows the active Copilot account (`@username`) at a glance. Blue when active, orange when no account is detected.
-- **Quick account switcher** — Command Palette or status bar click opens a QuickPick with all connected GitHub accounts; the current Copilot account is marked with ✓.
-- **Add a new account** — Triggers the GitHub OAuth flow to add a new account without leaving the editor.
-- **Per-workspace preference** — Optionally prompts you on startup when Copilot's account doesn't match the one you used in this workspace last time.
-- **Live updates** — Automatically refreshes when GitHub sessions change (sign-in / sign-out events).
+| | |
+|:--|:--|
+| **Status bar indicator** | Shows `@username` (your preferred Copilot account) at a glance. Blue when set, orange when no preference is saved. |
+| **Quick account switcher** | Command Palette or status bar click → QuickPick listing all connected GitHub accounts. The preferred account is marked with ✓. |
+| **Full preference write** | Targets every installed Copilot extension (`GitHub.copilot`, `GitHub.copilot-chat`, …) via VS Code's built-in account preference UI. |
+| **Session pre-warming** | Ensures the target account has valid sessions across all scope sets Copilot probes — prevents silent fall-back to the previous account. |
+| **Add a new account** | Triggers the GitHub OAuth flow without leaving VS Code. |
+| **Per-workspace preference** | The chosen account is remembered per workspace and reflected in the status bar on next open. |
+| **Accounts panel** | Webview listing all connected accounts with their GitHub avatars. |
+| **Live refresh** | Status bar updates automatically when GitHub sessions change. |
+
+---
+
+## Quick Start
+
+1. Install the extension.
+2. Click **`$(github) @username`** in the status bar (bottom-right), or open the Command Palette and run **`Copilot: Switch GitHub Account`**.
+3. Pick the account you want Copilot to use from the QuickPick.
+4. The **"Manage Extension Account Preferences"** picker opens — click the same account there (this is the VS Code step that actually writes the preference).
+5. Click **Reload window** when prompted.
+
+Done — Copilot now uses the selected account.
+
+---
 
 ## Commands
 
 | Command | Description |
-|---|---|
+|:--|:--|
 | `Copilot: Switch GitHub Account` | Open the account switcher QuickPick |
 | `Copilot: Add GitHub Account` | Sign in with a new GitHub account |
-| `Copilot: Show Active Account` | Show a notification with the current account |
+| `Copilot: Show Active Account` | Show the preferred account for this workspace |
 | `Copilot: Refresh Account List` | Force-refresh the status bar |
 | `Copilot: Manage Account Preferences` | Open VS Code's native account preferences UI |
-| `Copilot: Show Accounts Panel` | Open a Webview listing every connected account with avatars |
+| `Copilot: Show Accounts Panel` | Open the Webview panel with avatars |
+
+---
 
 ## Configuration
 
 | Setting | Default | Description |
-|---|---|---|
-| `copilotSwitcher.autoSwitchPerWorkspace` | `false` | On startup, if Copilot's account differs from the one preferred for this workspace, show a one-click "Switch now" prompt. No silent switching is performed (VS Code does not allow it). |
-
-Enable per-workspace switching:
+|:--|:--|:--|
+| `copilotSwitcher.autoSwitchPerWorkspace` | `false` | Show a prompt on startup when the workspace preference doesn't match the current Copilot account. |
 
 ```jsonc
 // .vscode/settings.json
@@ -36,40 +61,44 @@ Enable per-workspace switching:
 }
 ```
 
+---
+
 ## How It Works
 
 VS Code 1.85+ supports multiple simultaneous GitHub accounts. This extension uses the `vscode.authentication` API to:
 
 1. **List** all connected accounts via `vscode.authentication.getAccounts('github')`.
-2. **Detect** the active Copilot session by silently probing each account for a session with Copilot scopes.
-3. **Pre-warm** the chosen account's session with `vscode.authentication.getSession(…, { account, createIfNone: true })` so VS Code caches it.
-4. **Open Copilot's account-preference QuickPick directly** by invoking the internal action `_manageAccountPreferencesForExtension` with `extensionId='GitHub.copilot'` and `providerId='github'` pre-supplied. The user lands straight on Copilot's account list (no "select an extension" step) and a single click on the desired account writes the preference to VS Code's storage. `inheritAuthAccountPreference` (declared in VS Code's `product.json`) cascades the choice to Copilot Chat automatically.
+2. **Pre-warm** the chosen account's sessions across every scope set Copilot probes (canonical Copilot scopes, empty-scope, `read:user`) — so VS Code's resolver never falls back to the old account.
+3. **Persist** the account ID in `workspaceState` for status-bar display and per-workspace memory.
+4. **Open the preference picker** via the targeted internal command `_manageAccountPreferencesForExtension` for each installed `GitHub.copilot*` extension. One click writes the preference; a window reload applies it immediately.
 
-### Why we don't switch 100% silently
+### Why is one click in the VS Code picker required?
 
-VS Code intentionally does not expose a public API to write another extension's account preference — it would let any extension hijack credentials of any other. The internal service method `IAuthenticationExtensionsService.updateAccountPreference` is **not** registered as a command and cannot be reached from extension host code. The closest supported path is the targeted "Manage Account Preferences" QuickPick described above, which reduces the user interaction to a single click.
+VS Code intentionally provides no public API to programmatically write another extension's account preference — it would let any extension hijack credentials. The `_manageAccountPreferencesForExtension` command is the closest supported path; it pre-fills the extension and provider so the user only needs a single click.
 
 ### Reload behaviour
 
-If the silent probe shows that Copilot already resolves to the target account (e.g. it's the only signed-in account), no reload is needed — the status bar updates immediately. Otherwise, after you click your account in the QuickPick, Copilot picks up the new preference on its next request. To force an immediate apply, run **Developer: Reload Window** from the Command Palette — we don't show a Reload button while the QuickPick is open because clicking it before selecting an account would cancel the picker (and trigger a reload that silently restores the previous account).
+A **Reload window** prompt is shown after the preference is written. Copilot picks up the change on its next token request even without a reload, but reloading guarantees immediate effect.
 
-### Manual assignment (alternative)
+### Manual alternative
 
-If the automatic approach does not work for your setup, you can assign Copilot to a specific account manually:
+If the automatic picker doesn't open:
 
-1. Open the Command Palette → **Accounts: Manage Extension Account Preferences**.
-2. Select **GitHub Copilot** from the list.
-3. Choose the desired GitHub account.
+1. Command Palette → **Accounts: Manage Extension Account Preferences**
+2. Select **GitHub Copilot**
+3. Choose the desired GitHub account
+4. Repeat for **GitHub Copilot Chat** if installed
+5. Run **Developer: Reload Window**
 
-See the [VS Code documentation on account preferences](https://code.visualstudio.com/docs/editor/settings-sync) for details.
+---
 
 ## Known Limitations
 
-1. **Cannot force Copilot's internal account choice** — The `vscode.authentication` API does not expose a way to set another extension's account preference programmatically. A window reload is the reliable workaround.
+1. **One click in the VS Code picker is unavoidable.** The preference write must originate from VS Code's own UI — extension code cannot bypass this by design.
+2. **`copilot` OAuth scope** may not be available on all GitHub account tiers (e.g. some enterprise configurations). The extension handles this gracefully.
+3. **Session persistence** is managed by VS Code's GitHub auth provider. Signing out of a GitHub account in VS Code will clear its sessions; the status bar automatically switches to the inactive (orange) state.
 
-2. **`copilot` OAuth scope availability** — The `copilot` scope used in session requests may not be available on all GitHub account tiers (e.g. some enterprise configurations). The extension handles this gracefully; if the scope is rejected the session probe silently returns `undefined`.
-
-3. **Session persistence** — Sessions are managed by VS Code's built-in GitHub authentication provider. Signing out of a GitHub account in VS Code will invalidate any session this extension stored, and the status bar will automatically switch to the inactive (orange) state.
+---
 
 ## Development
 
@@ -82,9 +111,8 @@ See the [VS Code documentation on account preferences](https://code.visualstudio
 
 ```bash
 npm install
-npm run build:dev   # bundle with source maps
-# or
-npm run build:watch # watch mode
+npm run build:dev    # bundle with source maps
+npm run build:watch  # watch mode
 ```
 
 ### Run
@@ -94,16 +122,14 @@ Press `F5` in VS Code to launch the **Extension Development Host**.
 ### Type check
 
 ```bash
-npm run compile   # tsc --noEmit (zero output, errors only)
+npm run compile
 ```
 
 ### Test
 
 ```bash
-npm test          # compiles src/test/** to ./out and runs in @vscode/test-electron
+npm test
 ```
-
-> The first run downloads a copy of VS Code (~150 MB) into `.vscode-test/`.
 
 ### Lint
 
@@ -111,21 +137,36 @@ npm test          # compiles src/test/** to ./out and runs in @vscode/test-elect
 npm run lint
 ```
 
-### Packaging
+---
+
+## Publishing
 
 ```bash
+# Install the VS Code extension CLI (once)
 npm install -g @vscode/vsce
+
+# Generate the icon (if resources/icon.png is still the placeholder)
+node generate-icon.js
+
+# Dry-run — inspect what goes into the .vsix
+vsce package --dry-run
+
+# Package
 vsce package
+# → copilot-account-switcher-0.1.0.vsix
+
+# Log in (first time — requires a Marketplace PAT with Marketplace > Manage scope)
+vsce login talscr
+
+# Publish
+vsce publish
+
+# Or bump patch version and publish in one step
+vsce publish patch
 ```
 
-> **Note:** Replace `"publisher"` in `package.json` with your VS Code Marketplace publisher ID before packaging.
-
-## Icon
-
-A placeholder icon ships at `resources/icon.png` and is registered via the
-`icon` field of `package.json`. Replace it with a 128×128 PNG of your choice
-before publishing to the Marketplace.
+---
 
 ## License
 
-MIT
+[MIT](LICENSE)
